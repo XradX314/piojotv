@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stream Premium - Shaka Player</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.ui.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/controls.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0f0f0f;
+            color: #ffffff;
+            font-family: sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #video-container {
+            width: 100%;
+            max-width: 1280px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+        video {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="video-container">
+        <video id="video" autoplay></video>
+    </div>
+
+    <script>
+        // Variables del Stream
+        const manifestUri = 'https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/qubxnja5rl/out/v1/4ef0db80aa3341e2babb58314541f1e0/cenc.mpd';
+        const clearKeyId = 'c432184d1ab00475aded5731162d99b7';
+        const clearKeyValue = '5f361ae2b35dcb415fe612ea7e85ed9d';
+
+        async function initApp() {
+            // Instalar polyfills para asegurar compatibilidad en todos los navegadores
+            shaka.polyfill.installAll();
+
+            if (shaka.Player.isBrowserSupported()) {
+                initPlayer();
+            } else {
+                console.error('El navegador no soporta Shaka Player.');
+            }
+        }
+
+        async function initPlayer() {
+            const video = document.getElementById('video');
+            const videoContainer = document.getElementById('video-container');
+
+            // Inicializar el reproductor y la interfaz gráfica
+            const player = new shaka.Player(video);
+            const ui = new shaka.ui.Overlay(player, videoContainer, video);
+
+            // Configurar los controles para asegurarnos de tener el selector de calidad
+            ui.configure({
+                controlPanelElements: [
+                    'play_pause', 'time_and_duration', 'spacer', 'mute', 'volume', 'quality', 'fullscreen'
+                ]
+            });
+
+            // Configurar la clave ClearKey para descifrar el video al vuelo
+            player.configure({
+                drm: {
+                    clearKeys: {
+                        [clearKeyId]: clearKeyValue
+                    }
+                }
+            });
+
+            // Manejo de errores
+            player.addEventListener('error', onPlayerErrorEvent);
+
+            try {
+                // Cargar el manifiesto
+                await player.load(manifestUri);
+                console.log('El video se ha cargado correctamente y está descifrado.');
+            } catch (e) {
+                console.error('Error cargando el video: ', e);
+            }
+        }
+
+        function onPlayerErrorEvent(event) {
+            console.error('Código de Error de Shaka:', event.detail.code, 'Objeto:', event.detail);
+        }
+
+        // Ejecutar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
